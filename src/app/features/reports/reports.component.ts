@@ -21,6 +21,23 @@ export class ReportsComponent implements OnInit {
   leadTimeTrend: PuntoLeadTime[] = [];
   topProducts: any[] = [];
 
+  /** Promedio de lead time con unidad adaptativa; "—" si todavía no hay pedidos entregados. */
+  get leadTimeKpi(): { valor: string; unidad: string } {
+    const horas = this.resumen?.promedioLeadTime ?? 0;
+    const entregados = this.resumen?.pedidosEntregados;
+    if (horas <= 0 && !entregados) {
+      return { valor: '—', unidad: 'sin entregas' };
+    }
+    const minutos = this.resumen.promedioLeadTimeMinutos ?? horas * 60;
+    if (minutos < 1) {
+      return { valor: (minutos * 60).toFixed(1), unidad: 'Segundos' };
+    }
+    if (minutos < 120) {
+      return { valor: minutos.toFixed(1), unidad: 'Minutos' };
+    }
+    return { valor: (minutos / 60).toFixed(1), unidad: 'Horas' };
+  }
+
   constructor(
     private reportService: ReportService,
     private http: HttpClient

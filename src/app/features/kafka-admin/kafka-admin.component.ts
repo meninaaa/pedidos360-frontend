@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { KafkaAdminService, CreateKafkaTopicRequest } from '../../core/kafka-admin.service';
 import { environment } from '../../../environments/environment';
+import { KafkaGroupsComponent } from '../kafka-groups/kafka-groups.component';
 
 interface TopicViewItem {
   name: string;
@@ -21,7 +22,7 @@ interface PartitionDetailItem {
 @Component({
   selector: 'app-kafka-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, KafkaGroupsComponent],
   template: `
     <div class="page-wrapper">
       <div class="page-header">
@@ -56,6 +57,12 @@ interface PartitionDetailItem {
         </div>
       }
 
+      <div class="tabs">
+        <button type="button" class="tab" [class.tab-active]="vista === 'topicos'" (click)="vista = 'topicos'">Tópicos</button>
+        <button type="button" class="tab" [class.tab-active]="vista === 'grupos'" (click)="vista = 'grupos'">Consumer Groups</button>
+      </div>
+
+      @if (vista === 'topicos') {
       <div class="card">
         <div class="card-top">
           <div class="card-title-group">
@@ -109,6 +116,9 @@ interface PartitionDetailItem {
           </tbody>
         </table>
       </div>
+      } @else {
+        <app-kafka-groups [embebido]="true" />
+      }
     </div>
 
     @if (modalAbierto) {
@@ -358,6 +368,10 @@ interface PartitionDetailItem {
     }
   `,
   styles: [`
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid #e2e8f0; margin-bottom: 20px; }
+    .tab { background: none; border: none; border-bottom: 2px solid transparent; padding: 10px 16px; font-size: 14px; font-weight: 600; color: #64748b; cursor: pointer; }
+    .tab:hover { color: #0f172a; }
+    .tab-active { color: #1d4ed8; border-bottom-color: #1d4ed8; }
     .page-wrapper { padding: 24px 32px; color: #0f172a; }
     .page-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
     h1 { font-size: 26px; font-weight: 700; margin: 0 0 4px 0; color: #0f172a; }
@@ -553,6 +567,7 @@ export class KafkaAdminComponent implements OnInit {
   private kafkaService = inject(KafkaAdminService);
 
   readonly isProduction = environment.production;
+  vista: 'topicos' | 'grupos' = 'topicos';
   topics: TopicViewItem[] = [];
   modalAbierto = false;
   modalEditarAbierto = false;

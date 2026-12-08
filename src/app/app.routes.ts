@@ -9,6 +9,7 @@ import { CatalogComponent } from './features/catalog/catalog.component';
 import { ReportsComponent } from './features/reports/reports.component';
 import { AuditComponent } from './features/audit/audit.component';
 import { KafkaAdminComponent } from './features/kafka-admin/kafka-admin.component';
+import { RabbitAdminComponent } from './features/rabbit-admin/rabbit-admin.component';
 import { PaymentResultComponent } from './features/orders/payment-result.component';
 
 export const routes: Routes = [
@@ -48,6 +49,14 @@ export const routes: Routes = [
   {
     path: 'kafka-admin',
     component: KafkaAdminComponent,
+    canActivate: [MsalGuard, RoleGuard],
+    data: { roles: ['Administrador', 'Admin'] }
+  },
+
+  { path: 'kafka-groups', redirectTo: 'kafka-admin', pathMatch: 'full' },
+  {
+    path: 'rabbit-admin',
+    component: RabbitAdminComponent,
     canActivate: [MsalGuard, RoleGuard],
     data: { roles: ['Administrador', 'Admin'] }
   },

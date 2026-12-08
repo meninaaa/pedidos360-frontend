@@ -80,6 +80,8 @@ export class AppComponent implements OnInit, OnDestroy {
       this.currentRouteName = 'Auditoría';
     } else if (url.includes('/kafka-admin')) {
       this.currentRouteName = 'Administración Kafka';
+    } else if (url.includes('/rabbit-admin')) {
+      this.currentRouteName = 'Administración RabbitMQ';
     } else {
       this.currentRouteName = 'Plataforma';
     }

@@ -4,7 +4,9 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment'; // Ajusta la ruta si es necesario
 
 export interface ResumenKpis {
-  promedioLeadTime: number;
+  promedioLeadTime: number; // horas
+  promedioLeadTimeMinutos?: number;
+  pedidosEntregados?: number;
   pedidosActivos: number;
   ventasTotales: number;
 }
@@ -19,6 +21,7 @@ export interface PuntoLeadTime {
   orderId: number;
   entregadoEn: string;
   leadTimeHoras: number;
+  leadTimeMinutos?: number;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -57,6 +57,7 @@ graph TD
     ROOT --> REPORTS["/reports<br/>MsalGuard + RoleGuard<br/>Admin"]
     ROOT --> AUDIT["/audit<br/>MsalGuard + RoleGuard<br/>Admin"]
     ROOT --> KAFKA["/kafka-admin<br/>MsalGuard + RoleGuard<br/>Admin"]
+    ROOT --> RABBIT["/rabbit-admin<br/>MsalGuard + RoleGuard<br/>Admin"]
     ROOT --> PAYRESULT["/payment-result<br/>MsalGuard"]
 ```
 
@@ -101,6 +102,8 @@ sequenceDiagram
 | `ReportsComponent` | `/reports` | KPIs en vivo + `SalesChartComponent`, `LeadTimeChartComponent`, `TopProductsChartComponent` (Chart.js). |
 | `AuditComponent` | `/audit` | Timeline de eventos con filtros por actor, fecha y tipo. |
 | `KafkaAdminComponent` | `/kafka-admin` | Panel exclusivo para Admin: listado de tópicos del clúster, modal de creación (particiones, réplicas y presets de retención), eliminación de tópicos no reservados y enlace directo a Kafka-UI en entorno local. Consume `KafkaAdminService`. |
+| `RabbitAdminComponent` | `/rabbit-admin` | Panel exclusivo para Admin: lista y crea/elimina colas, exchanges (`direct`/`topic`/`fanout`) y bindings del clúster RabbitMQ. Consume `RabbitAdminService` (`/api/bff/rabbit-admin`). |
+| `KafkaGroupsComponent` | pestaña *Consumer Groups* de `/kafka-admin` | Consumer groups con estado, miembros, offset actual, último offset y lag por partición. |
 | `PaymentResultComponent` | `/payment-result` | Pantalla de confirmación post-Webpay, lee `status` de los query params. |
 | `RoleGuard` | — | Compara `route.data.roles` contra `idTokenClaims.roles`; si no coincide, redirige a `/dashboard`. |
 

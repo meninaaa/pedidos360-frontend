@@ -29,11 +29,29 @@ export class KafkaAdminService {
     return this.http.post<any>(`${this.baseUrl}/topics`, payload);
   }
 
+  /**
+   * Actualiza la configuración de un tópico. Recibe claves de Kafka ('retention.ms', 'cleanup.policy', ...)
+   * y las traduce al DTO que espera ms-kafka_admin (PUT /topics/{name}).
+   */
   updateTopicConfig(name: string, configs: Record<string, string>): Observable<any> {
-    return this.http.put<any>(`${this.baseUrl}/topics/${encodeURIComponent(name)}/config`, configs);
+    const body: Record<string, any> = {};
+    if (configs['retention.ms'] !== undefined) body['retentionMs'] = Number(configs['retention.ms']);
+    if (configs['retention.bytes'] !== undefined) body['retentionBytes'] = Number(configs['retention.bytes']);
+    if (configs['cleanup.policy'] !== undefined) body['cleanupPolicy'] = configs['cleanup.policy'];
+    if (configs['min.insync.replicas'] !== undefined) body['minInsyncReplicas'] = Number(configs['min.insync.replicas']);
+    if (configs['partitions'] !== undefined) body['newPartitionCount'] = Number(configs['partitions']);
+    return this.http.put<any>(`${this.baseUrl}/topics/${encodeURIComponent(name)}`, body);
   }
 
   deleteTopic(name: string): Observable<any> {
     return this.http.delete<any>(`${this.baseUrl}/topics/${encodeURIComponent(name)}`);
+  }
+
+  getConsumerGroups(): Observable<string[]> {
+    return this.http.get<string[]>(`${this.baseUrl}/consumer-groups`);
+  }
+
+  getConsumerGroupDetail(groupId: string): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}/consumer-groups/${encodeURIComponent(groupId)}`);
   }
 }
