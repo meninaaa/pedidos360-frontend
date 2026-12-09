@@ -1,99 +1,191 @@
-<div style="padding: 40px; background-color: #f8fafc; min-height: calc(100vh - 64px); font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;">
+<div class="dash">
 
-  <!-- ENCABEZADO DE LA VISTA -->
-  <div style="margin-bottom: 32px;">
-    <h1 style="margin: 0 0 6px 0; font-size: 26px; font-weight: 700; color: #0f172a; letter-spacing: -0.5px;">Resumen general</h1>
-    <p style="margin: 0; color: #64748b; font-size: 14px;">Bienvenido, {{ userName }}. Esta es la visión general de tu operación.</p>
-  </div>
+  <!-- SALUDO + ACCIONES -->
+  <header class="saludo">
+    <div>
+      <h1>Hola, {{ primerNombre }}</h1>
+      <p *ngIf="isCustomer">Elige tus equipos en la vitrina y sigue el estado de tus pedidos.</p>
+      <p *ngIf="isAdmin">Así va tu operación hoy: ventas, pedidos en curso e inventario.</p>
+      <p *ngIf="isOperator">Estos son los pedidos que esperan tu gestión y el stock que conviene vigilar.</p>
+    </div>
+    <div class="saludo-acciones">
+      <a *ngIf="isCustomer" routerLink="/catalog" class="btn primario">Comprar en el catálogo</a>
+      <a *ngIf="!isCustomer" routerLink="/orders" class="btn primario">Nuevo pedido</a>
+      <a routerLink="/orders" class="btn">{{ isCustomer ? 'Mis pedidos' : 'Gestión de pedidos' }}</a>
+      <a *ngIf="isAdmin" routerLink="/reports" class="btn">Ver reportes</a>
+    </div>
+  </header>
 
-  <!-- TARJETAS DE KPIs (EXCLUSIVO ADMINISTRADOR - 2 COLUMNAS PERFECTAS) -->
-  <div *ngIf="isAdmin" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 24px; margin-bottom: 32px;">
-    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
-      <span style="font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase;">Ingresos totales</span>
-      <h3 style="margin: 8px 0 4px 0; color: #0f172a; font-size: 28px; font-weight: 700;">{{ resumenAdmin.ventasTotales | currency:'CLP':'symbol-narrow' }}</h3>
+  <!-- INDICADORES EN LÍNEA -->
+  <section class="indicadores" aria-label="Indicadores">
+    <div class="kpi" *ngFor="let k of kpis" [class.alerta]="k.alerta">
+      <span class="kpi-etiqueta">{{ k.etiqueta }}</span>
+      <strong class="kpi-valor">{{ k.moneda ? (k.valor | currency:'CLP':'symbol-narrow':'1.0-0') : k.valor }}</strong>
     </div>
-    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
-      <span style="font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase;">Pedidos activos</span>
-      <h3 style="margin: 8px 0 4px 0; color: #0f172a; font-size: 28px; font-weight: 700;">{{ resumenAdmin.pedidosActivos }}</h3>
-    </div>
-  </div>
+  </section>
 
-  <!-- TARJETAS PARA CLIENTE / OPERADOR -->
-  <div *ngIf="isCustomer || isOperator" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 32px;">
-    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
-      <span style="font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase;">{{ isCustomer ? 'Mis pedidos activos' : 'Órdenes asignadas pendientes' }}</span>
-      <h3 style="margin: 8px 0 0 0; color: #0f172a; font-size: 28px; font-weight: 700;">
-        {{ isCustomer ? pedidosCliente.length : pedidosOperador.length }}
-      </h3>
-    </div>
-    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
-      <span style="font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase;">Estado de cuenta</span>
-      <h3 style="margin: 8px 0 0 0; color: #059669; font-size: 24px; font-weight: 700;">Regularizado</h3>
-    </div>
-  </div>
+  <!-- VITRINA -->
+  <section class="vitrina" aria-label="Vitrina de productos"
+           (mouseenter)="pausar(true)" (mouseleave)="pausar(false)"
+           (focusin)="pausar(true)" (focusout)="pausar(false)">
 
-  <!-- BARRA DE GESTIÓN RÁPIDA (SOLO ADMIN VE ACCESOS DE CREACIÓN) -->
-  <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px 24px; margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
-    <span style="font-size: 14px; font-weight: 600; color: #0f172a;">Gestión rápida</span>
-    <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-      <a routerLink="/orders" style="background: #2563eb; color: white; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none;">+ Nuevo pedido</a>
-      <a routerLink="/catalog" style="background: #ffffff; border: 1px solid #e2e8f0; color: #475569; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none;">Consultar catálogo</a>
-      <a *ngIf="isAdmin" routerLink="/reports" style="background: #ffffff; border: 1px solid #e2e8f0; color: #475569; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none;">Ver reportes</a>
-    </div>
-  </div>
-
-  <!-- GRILLA INFERIOR -->
-  <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start;">
-    
-    <!-- PENDIENTES / MIS PEDIDOS -->
-    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-        <div>
-          <h3 style="margin: 0 0 4px 0; font-size: 15px; font-weight: 700; color: #0f172a;">
-            {{ isCustomer ? 'Mis últimos pedidos' : 'Pendientes de gestión' }}
-          </h3>
-          <p style="margin: 0; font-size: 13px; color: #64748b;">Seguimiento en tiempo real.</p>
-        </div>
-        <a routerLink="/orders" style="font-size: 13px; color: #2563eb; text-decoration: none; font-weight: 600;">Ver todos</a>
+    <div class="vit-panel">
+      <div class="vit-tabs" role="tablist">
+        <button type="button" role="tab" [attr.aria-selected]="vitrina === 'destacados'" [class.on]="vitrina === 'destacados'" (click)="cambiarVitrina('destacados')">Destacados</button>
+        <button type="button" role="tab" [attr.aria-selected]="vitrina === 'ultimas'" [class.on]="vitrina === 'ultimas'" (click)="cambiarVitrina('ultimas')">
+          Últimas unidades <span class="cuenta" *ngIf="cuentaUltimas">{{ cuentaUltimas }}</span>
+        </button>
+        <button type="button" role="tab" [attr.aria-selected]="vitrina === 'todo'" [class.on]="vitrina === 'todo'" (click)="cambiarVitrina('todo')">Todo</button>
       </div>
 
-      <div style="display: flex; flex-direction: column; gap: 12px;">
-        <div *ngFor="let p of (isCustomer ? pedidosCliente : pedidosOperador) | slice:0:4" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
-          <div style="display: flex; align-items: center; gap: 16px;">
-            <span style="font-weight: 700; color: #0f172a; font-size: 14px;">#{{ p.id }}</span>
-            <div>
-              <div style="font-weight: 600; font-size: 13px; color: #0f172a;">{{ p.customerId }}</div>
-              <div style="font-size: 12px; color: #64748b;">{{ p.total | currency:'CLP':'symbol-narrow' }}</div>
+      <ng-container *ngIf="actual as s; else sinSlides">
+        <ng-container *ngFor="let item of [s]; trackBy: trackById">
+          <div class="vit-info" aria-live="polite">
+            <span class="vit-cat">{{ s.categoria }}</span>
+            <h2 class="vit-nombre">{{ s.nombre }}</h2>
+            <p class="vit-desc">{{ s.descripcion }}</p>
+
+            <div class="vit-precio">{{ s.precio | currency:'CLP':'symbol-narrow':'1.0-0' }}</div>
+
+            <div class="vit-stock">
+              <div class="segmentos" [ngClass]="estadoStock(s.stock).clase" aria-hidden="true">
+                <i *ngFor="let lleno of segmentos(s.stock)" [class.lleno]="lleno"></i>
+              </div>
+              <span [ngClass]="estadoStock(s.stock).clase">{{ estadoStock(s.stock).texto }}</span>
+            </div>
+
+            <div class="vit-cta">
+              <a class="btn claro" routerLink="/catalog" [queryParams]="{ producto: s.id }">
+                {{ isCustomer ? 'Ver y comprar' : 'Ver en el catálogo' }}
+              </a>
+              <span class="vit-sku">{{ s.sku }}</span>
             </div>
           </div>
-          <span style="font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px; background: #eff6ff; color: #2563eb;">
-            {{ p.status }}
-          </span>
-        </div>
+        </ng-container>
+      </ng-container>
 
-        <div *ngIf="(isCustomer ? pedidosCliente : pedidosOperador).length === 0" style="padding: 30px; text-align: center; color: #94a3b8; font-size: 13px;">
-          No hay registros disponibles para mostrar.
+      <ng-template #sinSlides>
+        <div class="vit-vacio">
+          <ng-container *ngIf="cargandoCatalogo; else vacio">Cargando productos…</ng-container>
+          <ng-template #vacio>
+            <strong>{{ vitrina === 'ultimas' ? 'Ningún producto está por agotarse' : 'No hay productos para mostrar' }}</strong>
+            <span>{{ vitrina === 'ultimas' ? 'Todo el inventario tiene 10 unidades o más.' : 'Revisa el catálogo o intenta más tarde.' }}</span>
+          </ng-template>
         </div>
+      </ng-template>
+
+      <div class="vit-nav" *ngIf="slides.length > 1">
+        <button type="button" class="flecha" (click)="anterior()" aria-label="Producto anterior">‹</button>
+        <span class="vit-pos">{{ indice + 1 }} de {{ slides.length }}</span>
+        <button type="button" class="flecha" (click)="siguiente()" aria-label="Producto siguiente">›</button>
       </div>
     </div>
 
-    <!-- ESTADO DE SESIÓN -->
-    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
-      <h3 style="margin: 0 0 4px 0; font-size: 15px; font-weight: 700; color: #0f172a;">Seguridad y Enlace</h3>
-      <p style="margin: 0 0 20px 0; font-size: 13px; color: #64748b;">Estado actual de la sesión corporativa.</p>
-      
-      <div style="font-size: 13px; color: #475569; display: flex; flex-direction: column; gap: 12px;">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span style="width: 8px; height: 8px; background: #10b981; border-radius: 50%;"></span>
-          <span>Autenticado vía Entra ID (MSAL)</span>
-        </div>
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span style="width: 8px; height: 8px; background: #3b82f6; border-radius: 50%;"></span>
-          <span>Perfil: <strong>{{ userRoleStr }}</strong></span>
-        </div>
+    <div class="vit-escenario">
+      <div class="escena">
+        <ng-container *ngFor="let p of slides; let i = index; trackBy: trackById">
+          <img [src]="p.imagenes[0]" [alt]="p.nombre" class="foto" [class.activa]="i === indice"
+               [attr.loading]="i === 0 ? 'eager' : 'lazy'">
+        </ng-container>
+        <div class="escena-vacia" *ngIf="!slides.length"></div>
+      </div>
+
+      <div class="tira" *ngIf="slides.length > 1" role="tablist" aria-label="Elegir producto">
+        <button type="button" role="tab" *ngFor="let p of slides; let i = index; trackBy: trackById"
+                class="mini" [class.on]="i === indice" [attr.aria-selected]="i === indice"
+                [attr.aria-label]="p.nombre" (click)="ir(i)">
+          <img [src]="p.imagenes[0]" [alt]="">
+          <span class="prog" *ngIf="i === indice && autoplay" [class.pausa]="pausado"
+                [style.animation-duration.ms]="intervaloMs"></span>
+        </button>
       </div>
     </div>
+  </section>
 
-  </div>
+  <!-- PEDIDOS + STOCK -->
+  <section class="doble">
+
+    <div class="bloque">
+      <div class="bloque-cab">
+        <div>
+          <h3>{{ isCustomer ? 'Mis últimos pedidos' : 'Pedidos por gestionar' }}</h3>
+          <p>Seguimiento en tiempo real.</p>
+        </div>
+        <a routerLink="/orders" class="enlace">Ver todos</a>
+      </div>
+
+      <ul class="pedidos" *ngIf="pedidosRecientes.length; else sinPedidos">
+        <li *ngFor="let p of pedidosRecientes; trackBy: trackById">
+          <div class="pila" aria-hidden="true">
+            <img *ngFor="let im of imagenesPedido(p)" [src]="im.src" [alt]="im.nombre">
+          </div>
+          <div class="pedido-datos">
+            <strong>Pedido #{{ p.id }}</strong>
+            <span>
+              {{ isCustomer ? (unidadesPedido(p) ? unidadesPedido(p) + ' unidades' : 'Detalle en Mis pedidos') : p.customerId }}
+            </span>
+          </div>
+          <div class="pedido-total">{{ p.total | currency:'CLP':'symbol-narrow':'1.0-0' }}</div>
+          <span class="estado" [ngClass]="claseEstado(p.status)">{{ etiquetaEstado(p.status) }}</span>
+        </li>
+      </ul>
+
+      <ng-template #sinPedidos>
+        <div class="vacio-bloque">
+          <strong>{{ isCustomer ? 'Aún no tienes pedidos' : 'No hay pedidos pendientes' }}</strong>
+          <span *ngIf="isCustomer">Agrega productos desde el catálogo y tu primer pedido aparecerá aquí.</span>
+          <a *ngIf="isCustomer" routerLink="/catalog" class="btn primario">Ir al catálogo</a>
+        </div>
+      </ng-template>
+    </div>
+
+    <div class="bloque">
+      <div class="bloque-cab">
+        <div>
+          <h3>{{ isCustomer ? 'Quedan pocas unidades' : 'Stock por reponer' }}</h3>
+          <p>{{ isCustomer ? 'Productos con menos de 10 unidades.' : 'Inventario bajo 10 unidades.' }}</p>
+        </div>
+        <a routerLink="/catalog" class="enlace">Catálogo</a>
+      </div>
+
+      <ul class="alertas" *ngIf="stockCritico.length; else sinAlertas">
+        <li *ngFor="let p of stockCritico | slice:0:5; trackBy: trackById">
+          <img [src]="p.imagenes[0]" [alt]="p.nombre">
+          <div class="alerta-datos">
+            <strong>{{ p.nombre }}</strong>
+            <div class="barra"><div [style.width.%]="nivel(p.stock) || 2" [class.agotado]="p.stock === 0"></div></div>
+          </div>
+          <span class="alerta-n" [class.agotado]="p.stock === 0">{{ p.stock === 0 ? 'Agotado' : p.stock + ' unid.' }}</span>
+        </li>
+      </ul>
+
+      <ng-template #sinAlertas>
+        <div class="vacio-bloque">
+          <strong>Inventario saludable</strong>
+          <span>Ningún producto está bajo el mínimo.</span>
+        </div>
+      </ng-template>
+    </div>
+
+  </section>
+
+  <!-- CATEGORÍAS -->
+  <section class="categorias" *ngIf="categorias.length">
+    <div class="bloque-cab">
+      <div>
+        <h3>Explora por categoría</h3>
+        <p>Entra directo a la línea que necesitas.</p>
+      </div>
+    </div>
+    <div class="cat-fila">
+      <a *ngFor="let c of categorias" class="cat" routerLink="/catalog" [queryParams]="{ categoria: c.nombre }">
+        <span class="cat-img"><img [src]="c.imagen" [alt]="c.nombre"></span>
+        <span class="cat-nombre">{{ c.nombre }}</span>
+        <span class="cat-n">{{ c.cantidad }} {{ c.cantidad === 1 ? 'producto' : 'productos' }}</span>
+      </a>
+    </div>
+  </section>
+
+  <p class="sesion">Sesión autenticada con Entra ID (MSAL). Perfil: <strong>{{ userRoleStr }}</strong>.</p>
 
 </div>

@@ -2,14 +2,16 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MsalService } from '@azure/msal-angular';
 import { environment } from '../../../environments/environment';
 import { ProductImageService } from '../../core/product-image.service';
+import { CartService } from '../../core/cart.service';
 
 @Component({
   selector: 'app-catalog',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './catalog.component.html',
   styleUrls: ['./catalog.component.css']
 })
@@ -22,6 +24,16 @@ export class CatalogComponent implements OnInit {
 
   filtroTexto: string = '';
   filtroDisponibilidad: string = 'todos';
+  categoriaFiltro: string = '';
+  private productoPendiente: number | null = null;
+
+  // Compra del cliente
+  userEmail: string = '';
+  carritoAbierto = false;
+  cantidadDetalle = 1;
+  enviandoPedido = false;
+  errorPedido = '';
+  pedidoCreado: any = null;
 
   // Variables de paginación (12 por página en tarjetas, 10 en tabla)
   paginaActual: number = 1;
@@ -42,9 +54,20 @@ export class CatalogComponent implements OnInit {
   notificacion: string = '';
   productoAEliminar: any = null;
 
-  constructor(private http: HttpClient, private msalService: MsalService, public imgs: ProductImageService) {}
+  constructor(
+    private http: HttpClient,
+    private msalService: MsalService,
+    public imgs: ProductImageService,
+    public cart: CartService,
+    private route: ActivatedRoute,
+    private router: Router
+  ) {}
 
   ngOnInit(): void {
+    const params = this.route.snapshot.queryParamMap;
+    this.categoriaFiltro = params.get('categoria') || '';
+    const prod = Number(params.get('producto'));
+    this.productoPendiente = prod > 0 ? prod : null;
     this.verificarRolYUsuario();
     this.cargarCatalogo();
   }
@@ -60,6 +83,7 @@ export class CatalogComponent implements OnInit {
     const accounts = this.msalService.instance.getAllAccounts();
     if (accounts.length > 0) {
       const account = accounts[0];
+      this.userEmail = account.username;
       const name = (account.name || '').toLowerCase();
       const email = (account.username || '').toLowerCase();
       const claims: any = account.idTokenClaims;
@@ -119,6 +143,30 @@ export class CatalogComponent implements OnInit {
     if (this.paginaActual > this.totalPaginas) {
       this.paginaActual = 1;
     }
+
+    this.sincronizarCarrito();
+
+    if (this.productoPendiente !== null) {
+      const destino = this.productos.find(x => Number(x.id) === this.productoPendiente);
+      this.productoPendiente = null;
+      if (destino) this.abrirDetalle(destino);
+    }
+  }
+
+  /** Ajusta el carrito a la realidad del inventario (producto eliminado, stock reducido o agotado). */
+  private sincronizarCarrito() {
+    if (!this.isCustomer) return;
+    for (const linea of [...this.cart.lineas]) {
+      const prod = this.productos.find(x => Number(x.id) === linea.productId);
+      const stock = prod ? this.getStock(prod) : 0;
+      if (!prod || stock === 0) {
+        this.cart.quitar(linea.productId);
+      } else {
+        linea.stock = stock;
+        linea.precio = Number(prod.precio ?? prod.price ?? linea.precio);
+        if (linea.cantidad > stock) this.cart.cambiarCantidad(linea.productId, stock - linea.cantidad);
+      }
+    }
   }
 
   getStock(p: any): number {
@@ -142,7 +190,29 @@ export class CatalogComponent implements OnInit {
         disponibilidadMatch = (stockActual === 0);
       }
 
-      return textoMatch && disponibilidadMatch;
+      const categoriaMatch = !this.categoriaFiltro || this.imgs.categoria(p).etiqueta === this.categoriaFiltro;
+
+      return textoMatch && disponibilidadMatch && categoriaMatch;
+    });
+  }
+
+  get categoriasLista(): { nombre: string; cantidad: number }[] {
+    const mapa = new Map<string, number>();
+    for (const p of this.productos) {
+      const c = this.imgs.categoria(p).etiqueta;
+      mapa.set(c, (mapa.get(c) || 0) + 1);
+    }
+    return [...mapa.entries()].map(([nombre, cantidad]) => ({ nombre, cantidad })).sort((a, b) => b.cantidad - a.cantidad);
+  }
+
+  seleccionarCategoria(nombre: string): void {
+    this.categoriaFiltro = this.categoriaFiltro === nombre ? '' : nombre;
+    this.paginaActual = 1;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { categoria: this.categoriaFiltro || null, producto: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true
     });
   }
 
@@ -194,6 +264,7 @@ export class CatalogComponent implements OnInit {
   abrirDetalle(p: any): void {
     this.productoDetalle = p;
     this.imagenActiva = 0;
+    this.cantidadDetalle = 1;
   }
 
   cerrarDetalle(): void {
@@ -209,6 +280,97 @@ export class CatalogComponent implements OnInit {
 
   nivelStock(p: any): number {
     return Math.min(100, Math.round((this.getStock(p) / 60) * 100));
+  }
+
+  // ───────────────────────── Compra (solo Cliente) ─────────────────────────
+
+  precioDe(p: any): number {
+    return Number(p.precio ?? p.price ?? 0);
+  }
+
+  /** Unidades que todavía se pueden sumar al carrito de este producto. */
+  restantes(p: any): number {
+    return Math.max(0, this.getStock(p) - this.cart.cantidadDe(p.id));
+  }
+
+  agregarAlCarrito(p: any, cantidad: number = 1, abrirCarrito: boolean = false): void {
+    if (!this.isCustomer) return;
+    const agregadas = this.cart.agregar({
+      productId: p.id,
+      nombre: p.nombre || p.name,
+      precio: this.precioDe(p),
+      stock: this.getStock(p),
+      imagen: this.imgs.principal(p)
+    }, cantidad);
+
+    if (agregadas === 0) {
+      this.mostrarNotificacion('Ya tienes en el carrito todo el stock disponible de este producto.');
+    } else if (!abrirCarrito) {
+      this.mostrarNotificacion(`${agregadas} × ${p.nombre || p.name} agregado al carrito.`);
+    }
+    if (abrirCarrito) this.carritoAbierto = true;
+  }
+
+  cambiarCantidadDetalle(delta: number): void {
+    if (!this.productoDetalle) return;
+    const max = Math.max(1, this.restantes(this.productoDetalle));
+    this.cantidadDetalle = Math.max(1, Math.min(max, this.cantidadDetalle + delta));
+  }
+
+  agregarDesdeDetalle(comprarAhora: boolean): void {
+    if (!this.productoDetalle) return;
+    this.agregarAlCarrito(this.productoDetalle, this.cantidadDetalle, comprarAhora);
+    this.cerrarDetalle();
+  }
+
+  abrirCarrito(): void {
+    this.errorPedido = '';
+    this.carritoAbierto = true;
+  }
+
+  cerrarCarrito(): void {
+    this.carritoAbierto = false;
+  }
+
+  confirmarPedido(): void {
+    if (!this.isCustomer || this.enviandoPedido || this.cart.lineas.length === 0) return;
+    if (!this.userEmail) {
+      this.errorPedido = 'No se pudo identificar tu cuenta. Vuelve a iniciar sesión.';
+      return;
+    }
+
+    this.enviandoPedido = true;
+    this.errorPedido = '';
+
+    const payload = {
+      customerId: this.userEmail.trim(),
+      total: this.cart.total,
+      items: this.cart.lineas.map(l => ({ productId: l.productId, quantity: l.cantidad }))
+    };
+
+    this.http.post<any>(`${environment.apiUrl}/orders`, payload).subscribe({
+      next: (pedido) => {
+        this.enviandoPedido = false;
+        this.pedidoCreado = { id: pedido?.id, total: payload.total, unidades: this.cart.cantidadTotal };
+        this.cart.vaciar();
+        this.carritoAbierto = false;
+        this.cargarCatalogo();
+      },
+      error: (err) => {
+        console.error('Error al crear pedido:', err);
+        this.enviandoPedido = false;
+        this.errorPedido = 'No pudimos crear tu pedido. Tu carrito sigue intacto: intenta de nuevo en unos segundos.';
+      }
+    });
+  }
+
+  irAMisPedidos(): void {
+    this.pedidoCreado = null;
+    this.router.navigate(['/orders']);
+  }
+
+  seguirComprando(): void {
+    this.pedidoCreado = null;
   }
 
   abrirModalNuevo() {
