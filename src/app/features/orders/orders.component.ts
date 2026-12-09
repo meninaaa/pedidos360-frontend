@@ -4,6 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { MsalService } from '@azure/msal-angular';
 import { environment } from '../../../environments/environment';
+import { ProductImageService } from '../../core/product-image.service';
 
 @Component({
   selector: 'app-orders',
@@ -41,7 +42,7 @@ export class OrdersComponent implements OnInit {
   notificacion: string | null = null;
   pedidoSeleccionado: any = null;
 
-  constructor(private http: HttpClient, private msalService: MsalService) {}
+  constructor(private http: HttpClient, private msalService: MsalService, public imgs: ProductImageService) {}
 
   ngOnInit(): void {
     this.msalService.instance.handleRedirectPromise().then(() => {
@@ -304,8 +305,79 @@ export class OrdersComponent implements OnInit {
     this.pedidoSeleccionado = null;
   }
 
+  /** Producto seleccionado en el formulario de nuevo pedido (para la vista previa con imágenes). */
+  get productoSeleccionado(): any {
+    if (!this.productoSeleccionadoId) return null;
+    return this.productosDisponibles.find(p => p.id === Number(this.productoSeleccionadoId)) || null;
+  }
+
+  /**
+   * Busca un producto por id. Los pedidos de ejemplo antiguos guardan ids 1..N (posición en el catálogo original),
+   * mientras que el catálogo actual puede tener ids más altos: en ese caso se usa la posición como respaldo.
+   */
+  productoPorId(productId: number): any {
+    const exacto = this.productosDisponibles.find(p => p.id === productId);
+    if (exacto) return exacto;
+    const ordenados = [...this.productosDisponibles].sort((a, b) => a.id - b.id);
+    if (productId >= 1 && productId <= ordenados.length) return ordenados[productId - 1];
+    return null;
+  }
+
+  // ---- Selector de producto con imágenes ----
+  selectorAbierto = false;
+  filtroProducto = '';
+
+  get productosParaSelector(): any[] {
+    const q = this.normalizarTexto(this.filtroProducto);
+    return this.productosDisponibles.filter(p => !q || this.normalizarTexto(p.nombre || p.name || '').includes(q));
+  }
+
+  private normalizarTexto(t: string): string {
+    return (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  }
+
+  stockDeProducto(p: any): number {
+    return Number(p?.stock !== undefined ? p.stock : (p?.inventory !== undefined ? p.inventory : 0));
+  }
+
+  seleccionarProducto(p: any): void {
+    if (this.stockDeProducto(p) === 0) return;
+    this.productoSeleccionadoId = p.id;
+    this.selectorAbierto = false;
+    this.filtroProducto = '';
+  }
+
+  /**
+   * Ítems de un pedido. Los pedidos antiguos (sin lista de ítems) solo traen productId:
+   * en ese caso se muestra un único ítem con el total del pedido.
+   */
+  itemsDePedido(pedido: any): any[] {
+    if (pedido?.items && pedido.items.length > 0) return pedido.items;
+    if (pedido?.productId) {
+      return [{ productId: pedido.productId, quantity: 1, subtotal: pedido.total }];
+    }
+    return [];
+  }
+
+  /** Resumen visual de los productos de un pedido: nombre, cantidad e imagen principal. */
+  productosDePedido(pedido: any): { nombre: string; cantidad: number; imagen: string }[] {
+    return this.itemsDePedido(pedido).map(item => {
+      const prod = this.productoPorId(item.productId);
+      const nombre = prod ? (prod.nombre || prod.name) : 'Producto';
+      return { nombre, cantidad: item.quantity || 1, imagen: this.imgs.principal(prod || nombre) };
+    });
+  }
+
+  subtotalItem(item: any, pedido: any): number {
+    if (item?.subtotal) return item.subtotal;
+    const prod = this.productoPorId(item?.productId);
+    const precio = prod ? (prod.precio || prod.price || 0) : 0;
+    if (precio) return precio * (item?.quantity || 1);
+    return this.itemsDePedido(pedido).length === 1 ? (pedido?.total || 0) : 0;
+  }
+
   obtenerNombreProducto(productId: number): string {
-    const prod = this.productosDisponibles.find(p => p.id === productId);
+    const prod = this.productoPorId(productId);
     return prod ? (prod.nombre || prod.name || 'Producto Desconocido') : 'Producto Desconocido';
   }
 

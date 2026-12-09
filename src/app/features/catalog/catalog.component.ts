@@ -4,6 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { MsalService } from '@azure/msal-angular';
 import { environment } from '../../../environments/environment';
+import { ProductImageService } from '../../core/product-image.service';
 
 @Component({
   selector: 'app-catalog',
@@ -22,9 +23,17 @@ export class CatalogComponent implements OnInit {
   filtroTexto: string = '';
   filtroDisponibilidad: string = 'todos';
 
-  // Variables de paginación
+  // Variables de paginación (12 por página en tarjetas, 10 en tabla)
   paginaActual: number = 1;
-  readonly itemsPorPagina: number = 10;
+  vista: 'tarjetas' | 'tabla' = 'tarjetas';
+
+  get itemsPorPagina(): number {
+    return this.vista === 'tarjetas' ? 12 : 10;
+  }
+
+  // Detalle de producto con galería de 4 imágenes
+  productoDetalle: any = null;
+  imagenActiva: number = 0;
 
   mostrarModal = false;
   modoEdicion = false;
@@ -33,7 +42,7 @@ export class CatalogComponent implements OnInit {
   notificacion: string = '';
   productoAEliminar: any = null;
 
-  constructor(private http: HttpClient, private msalService: MsalService) {}
+  constructor(private http: HttpClient, private msalService: MsalService, public imgs: ProductImageService) {}
 
   ngOnInit(): void {
     this.verificarRolYUsuario();
@@ -175,6 +184,31 @@ export class CatalogComponent implements OnInit {
 
   onFiltroChange(): void {
     this.paginaActual = 1;
+  }
+
+  cambiarVista(vista: 'tarjetas' | 'tabla'): void {
+    this.vista = vista;
+    this.paginaActual = 1;
+  }
+
+  abrirDetalle(p: any): void {
+    this.productoDetalle = p;
+    this.imagenActiva = 0;
+  }
+
+  cerrarDetalle(): void {
+    this.productoDetalle = null;
+  }
+
+  estadoStock(p: any): { texto: string; fondo: string; color: string } {
+    const stock = this.getStock(p);
+    if (stock === 0) return { texto: 'Agotado', fondo: '#fef2f2', color: '#dc2626' };
+    if (stock < 10) return { texto: 'Bajo Stock', fondo: '#fffbeb', color: '#d97706' };
+    return { texto: 'Disponible', fondo: '#ecfdf5', color: '#059669' };
+  }
+
+  nivelStock(p: any): number {
+    return Math.min(100, Math.round((this.getStock(p) / 60) * 100));
   }
 
   abrirModalNuevo() {

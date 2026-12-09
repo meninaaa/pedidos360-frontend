@@ -115,3 +115,68 @@
   color: #6a737d;
   font-style: italic;
 }
+
+/* ===== Selector de vista ===== */
+.vista-toggle { display: inline-flex; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; }
+.vista-toggle button { display: inline-flex; align-items: center; gap: 6px; background: transparent; border: none; padding: 10px 14px; font-size: 13px; font-weight: 600; color: #64748b; cursor: pointer; }
+.vista-toggle button.activo { background: #0f172a; color: #fff; }
+
+/* ===== Tarjetas de producto ===== */
+.grid-productos { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; padding: 24px; }
+.pcard { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+.pcard:hover { transform: translateY(-3px); box-shadow: 0 14px 28px -10px rgba(15, 23, 42, .18); border-color: #bfdbfe; }
+.pcard-img { position: relative; aspect-ratio: 4 / 3; background: #ffffff; border-bottom: 1px solid #f1f5f9; overflow: hidden; }
+.pcard-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .35s ease, transform .5s ease; }
+.pcard-img .pcard-img-alt { opacity: 0; }
+.pcard:hover .pcard-img .pcard-img-alt { opacity: 1; }
+.pcard:hover .pcard-img img { transform: scale(1.04); }
+.pcard-badge { position: absolute; top: 10px; left: 10px; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; box-shadow: 0 2px 6px rgba(15, 23, 42, .12); }
+.pcard-cat { position: absolute; bottom: 10px; right: 10px; font-size: 10px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #334155; background: rgba(255, 255, 255, .88); padding: 3px 8px; border-radius: 6px; backdrop-filter: blur(4px); }
+.pcard-body { padding: 14px 16px 6px; flex: 1; }
+.pcard-ref { font-size: 11px; font-weight: 700; color: #94a3b8; letter-spacing: .6px; }
+.pcard-nombre { font-size: 14px; font-weight: 600; color: #0f172a; margin: 4px 0 8px; line-height: 1.35; min-height: 38px; }
+.pcard-precio { font-size: 18px; font-weight: 700; color: #0f172a; letter-spacing: -.3px; }
+.pcard-stock { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: #64748b; }
+.pcard-stock-bar { flex: 1; height: 6px; background: #e2e8f0; border-radius: 6px; overflow: hidden; }
+.pcard-stock-bar > div { height: 100%; border-radius: 6px; transition: width .4s ease; }
+.pcard-stock-bar.grande { flex: none; height: 8px; margin: 4px 0 22px; }
+.pcard-acciones { display: flex; align-items: center; gap: 10px; padding: 12px 16px 16px; }
+.pcard-btn { flex: 1; background: #fff; border: 1px solid #cbd5e1; color: #0f172a; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.pcard-btn:hover { background: #f8fafc; }
+.pcard-btn.oscuro { background: #0f172a; border-color: #0f172a; color: #fff; }
+.pcard-link { background: none; border: none; font-size: 12px; font-weight: 600; cursor: pointer; padding: 4px; }
+.pcard-link.azul { color: #2563eb; }
+.pcard-link.rojo { color: #dc2626; }
+
+/* ===== Miniatura en tabla ===== */
+.thumb-tabla { width: 56px; height: 42px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0; background: #ffffff; }
+
+/* ===== Modal de detalle ===== */
+.detalle-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, .5); display: flex; justify-content: center; align-items: center; z-index: 9999; backdrop-filter: blur(4px); padding: 20px; }
+.detalle-modal { position: relative; background: #fff; border-radius: 18px; width: 100%; max-width: 920px; max-height: 92vh; overflow-y: auto; display: grid; grid-template-columns: 1.15fr 1fr; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, .3); font-family: 'Inter', sans-serif; }
+.detalle-cerrar { position: absolute; top: 12px; right: 14px; z-index: 2; background: rgba(255, 255, 255, .9); border: 1px solid #e2e8f0; width: 32px; height: 32px; border-radius: 50%; font-size: 20px; line-height: 1; cursor: pointer; color: #475569; }
+.detalle-galeria { padding: 20px; background: #f8fafc; border-right: 1px solid #e2e8f0; }
+.detalle-principal { position: relative; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; background: #fff; }
+.detalle-principal img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.detalle-vista { position: absolute; left: 10px; bottom: 10px; font-size: 11px; font-weight: 700; color: #fff; background: rgba(15, 23, 42, .75); padding: 4px 10px; border-radius: 6px; }
+.detalle-thumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.detalle-thumbs button { padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden; cursor: pointer; background: #fff; aspect-ratio: 4 / 3; opacity: .75; transition: opacity .15s, border-color .15s; }
+.detalle-thumbs button:hover { opacity: 1; }
+.detalle-thumbs button.activa { border-color: #2563eb; opacity: 1; }
+.detalle-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.detalle-info { padding: 32px 28px; display: flex; flex-direction: column; }
+.detalle-cat { font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: #2563eb; }
+.detalle-info h3 { margin: 6px 0 10px; font-size: 22px; line-height: 1.25; color: #0f172a; letter-spacing: -.4px; }
+.detalle-precio { font-size: 26px; font-weight: 700; color: #0f172a; }
+.detalle-desc { font-size: 13px; color: #64748b; line-height: 1.6; margin: 12px 0 18px; }
+.detalle-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.detalle-datos > div { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; }
+.detalle-datos span { display: block; font-size: 11px; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 3px; }
+.detalle-datos strong { font-size: 14px; color: #0f172a; }
+.detalle-botones { display: flex; gap: 10px; margin-top: auto; }
+.detalle-botones .pcard-btn { padding: 11px 14px; font-size: 13px; }
+
+@media (max-width: 800px) {
+  .detalle-modal { grid-template-columns: 1fr; }
+  .detalle-galeria { border-right: none; border-bottom: 1px solid #e2e8f0; }
+}

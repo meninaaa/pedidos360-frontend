@@ -83,6 +83,13 @@ sequenceDiagram
     Cliente->>Result: Ve confirmación del pago
 ```
 
+## Imágenes de producto
+
+Las fotos reales de los 15 productos del catálogo (2 a 4 por producto) están en `public/products/<clave>-<n>.jpg`, normalizadas a formato 4:3 con fondo blanco.
+`ProductImageService` (`core/product-image.service.ts`) asocia cada producto con sus fotos según su nombre; los productos sin fotos muestran `products/placeholder.svg`.
+Para agregar fotos de un producto nuevo: copiar los archivos a `public/products/` y registrar una regla en la lista `fotos` del servicio.
+Se usan en el catálogo (tarjetas, tabla y detalle con galería) y en pedidos (selector de producto con fotos, miniaturas, vista previa y detalle).
+
 ## Roles y vistas
 
 | Rol | Dashboard | Pedidos | Catálogo | Reportería | Auditoría | Administración Kafka |

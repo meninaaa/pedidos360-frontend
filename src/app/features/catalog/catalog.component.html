@@ -21,14 +21,14 @@
       </p>
     </div>
     
-    <button (click)="abrirModalNuevo()" 
+    <button *ngIf="isAdmin" (click)="abrirModalNuevo()" 
             style="background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);">
       + Nuevo Producto
     </button>
   </div>
 
   <!-- BARRA DE FILTROS SUPERIOR -->
-  <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 24px; align-items: center;">
+  <div style="display: grid; grid-template-columns: 2fr 1fr auto; gap: 16px; margin-bottom: 24px; align-items: center;">
     <div style="position: relative;">
       <svg style="position: absolute; left: 14px; top: 12px; stroke: #94a3b8;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
       <input type="text" [(ngModel)]="filtroTexto" (ngModelChange)="onFiltroChange()" placeholder="Buscar por nombre o referencia..." style="width: 100%; box-sizing: border-box; padding: 10px 14px 10px 38px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; color: #0f172a; outline: none; background: white;">
@@ -41,6 +41,16 @@
         <option value="agotado">Agotado</option>
       </select>
     </div>
+    <div class="vista-toggle">
+      <button type="button" [class.activo]="vista === 'tarjetas'" (click)="cambiarVista('tarjetas')" title="Ver como tarjetas">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Tarjetas
+      </button>
+      <button type="button" [class.activo]="vista === 'tabla'" (click)="cambiarVista('tabla')" title="Ver como tabla">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+        Tabla
+      </button>
+    </div>
   </div>
 
   <!-- TABLA PRINCIPAL DE PRODUCTOS -->
@@ -52,7 +62,37 @@
       <span style="font-size: 12px; color: #64748b;">Inventario en unidades</span>
     </div>
 
-    <div style="overflow-x: auto;">
+    <!-- VISTA DE TARJETAS -->
+    <div *ngIf="vista === 'tarjetas'" class="grid-productos">
+      <div *ngFor="let p of productosPaginados" class="pcard" (click)="abrirDetalle(p)">
+        <div class="pcard-img">
+          <img [src]="imgs.principal(p)" [alt]="p.nombre || p.name" loading="lazy">
+          <img class="pcard-img-alt" [src]="imgs.imagenes(p)[1] || imgs.principal(p)" [alt]="p.nombre || p.name" loading="lazy">
+          <span class="pcard-badge" [style.background]="estadoStock(p).fondo" [style.color]="estadoStock(p).color">{{ estadoStock(p).texto }}</span>
+          <span class="pcard-cat">{{ imgs.categoria(p).etiqueta }}</span>
+        </div>
+        <div class="pcard-body">
+          <div class="pcard-ref">{{ imgs.sku(p) }}</div>
+          <div class="pcard-nombre">{{ p.nombre || p.name }}</div>
+          <div class="pcard-precio">{{ (p.precio || p.price) | currency:'CLP':'symbol-narrow' }}</div>
+          <div class="pcard-stock">
+            <div class="pcard-stock-bar"><div [style.width.%]="nivelStock(p)" [style.background]="estadoStock(p).color"></div></div>
+            <span>{{ getStock(p) }} unid.</span>
+          </div>
+        </div>
+        <div class="pcard-acciones" (click)="$event.stopPropagation()">
+          <button type="button" class="pcard-btn" (click)="abrirDetalle(p)">Ver detalle</button>
+          <button *ngIf="isAdmin" type="button" class="pcard-link azul" (click)="abrirModalEditar(p)">Editar</button>
+          <button *ngIf="isAdmin" type="button" class="pcard-link rojo" (click)="prepararEliminacion(p)">Eliminar</button>
+        </div>
+      </div>
+      <div *ngIf="totalProductos === 0" style="grid-column: 1 / -1; padding: 60px 20px; text-align: center; color: #94a3b8; font-size: 14px;">
+        No se encontraron productos registrados en el inventario.
+      </div>
+    </div>
+
+    <!-- VISTA DE TABLA -->
+    <div *ngIf="vista === 'tabla'" style="overflow-x: auto;">
       <table style="width: 100%; border-collapse: collapse; text-align: left;">
         <thead>
           <tr style="background-color: #f8fafc;">
@@ -67,7 +107,15 @@
         <tbody>
           <tr *ngFor="let p of productosPaginados" style="transition: background 0.2s;" onmouseover="this.style.backgroundColor='#f8fafc'" onmouseout="this.style.backgroundColor='transparent'">
             <td style="padding: 16px 24px; border-bottom: 1px solid #f1f5f9; color: #0f172a; font-weight: 700; font-size: 13px;">#{{ p.id }}</td>
-            <td style="padding: 16px 24px; border-bottom: 1px solid #f1f5f9; color: #0f172a; font-size: 13px; font-weight: 500;">{{ p.nombre || p.name }}</td>
+            <td style="padding: 12px 24px; border-bottom: 1px solid #f1f5f9; color: #0f172a; font-size: 13px; font-weight: 500;">
+              <div style="display: flex; align-items: center; gap: 14px; cursor: pointer;" (click)="abrirDetalle(p)">
+                <img [src]="imgs.principal(p)" [alt]="p.nombre || p.name" loading="lazy" class="thumb-tabla">
+                <div>
+                  <div>{{ p.nombre || p.name }}</div>
+                  <div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">{{ imgs.categoria(p).etiqueta }}</div>
+                </div>
+              </div>
+            </td>
             <td style="padding: 16px 24px; border-bottom: 1px solid #f1f5f9; color: #0f172a; font-weight: 600; font-size: 13px;">{{ (p.precio || p.price) | currency:'CLP':'symbol-narrow' }}</td>
             <td style="padding: 16px 24px; border-bottom: 1px solid #f1f5f9; color: #475569; font-size: 13px; font-weight: 600;">{{ getStock(p) }} <span style="font-weight: normal; color: #94a3b8; font-size: 11px;">unid.</span></td>
             
@@ -82,8 +130,8 @@
             
             <td style="padding: 16px 24px; border-bottom: 1px solid #f1f5f9; text-align: right;">
               <div style="display: flex; justify-content: flex-end; align-items: center; gap: 12px;">
-                <button (click)="abrirModalEditar(p)" style="background: none; border: none; color: #2563eb; cursor: pointer; font-size: 13px; font-weight: 600;">Editar</button>
-                <button (click)="prepararEliminacion(p)" style="background: none; border: none; color: #dc2626; cursor: pointer; font-size: 13px; font-weight: 600;">Eliminar</button>
+                <button *ngIf="isAdmin" (click)="abrirModalEditar(p)" style="background: none; border: none; color: #2563eb; cursor: pointer; font-size: 13px; font-weight: 600;">Editar</button>
+                <button *ngIf="isAdmin" (click)="prepararEliminacion(p)" style="background: none; border: none; color: #dc2626; cursor: pointer; font-size: 13px; font-weight: 600;">Eliminar</button>
               </div>
             </td>
           </tr>
@@ -205,5 +253,49 @@
       </button>
     </div>
 
+  </div>
+</div>
+
+<!-- MODAL DE DETALLE DE PRODUCTO (GALERÍA DE 4 IMÁGENES) -->
+<div *ngIf="productoDetalle" class="detalle-overlay" (click)="cerrarDetalle()">
+  <div class="detalle-modal" (click)="$event.stopPropagation()">
+    <button type="button" class="detalle-cerrar" (click)="cerrarDetalle()" aria-label="Cerrar">&times;</button>
+
+    <div class="detalle-galeria">
+      <div class="detalle-principal">
+        <img [src]="imgs.imagenes(productoDetalle)[imagenActiva]" [alt]="productoDetalle.nombre || productoDetalle.name">
+        <span class="detalle-vista">{{ imagenActiva + 1 }} / {{ imgs.imagenes(productoDetalle).length }}</span>
+      </div>
+      <div class="detalle-thumbs">
+        <button type="button" *ngFor="let img of imgs.imagenes(productoDetalle); let i = index"
+                [class.activa]="i === imagenActiva" (click)="imagenActiva = i" [title]="'Foto ' + (i + 1)">
+          <img [src]="img" [alt]="'Foto ' + (i + 1)">
+        </button>
+      </div>
+    </div>
+
+    <div class="detalle-info">
+      <div class="detalle-cat">{{ imgs.categoria(productoDetalle).etiqueta }}</div>
+      <h3>{{ productoDetalle.nombre || productoDetalle.name }}</h3>
+      <div class="detalle-precio">{{ (productoDetalle.precio || productoDetalle.price) | currency:'CLP':'symbol-narrow' }}</div>
+      <p class="detalle-desc">{{ imgs.categoria(productoDetalle).descripcion }}</p>
+
+      <div class="detalle-datos">
+        <div><span>Código</span><strong>{{ imgs.sku(productoDetalle) }}</strong></div>
+        <div><span>Referencia</span><strong>#{{ productoDetalle.id }}</strong></div>
+        <div><span>Inventario</span><strong>{{ getStock(productoDetalle) }} unid.</strong></div>
+        <div>
+          <span>Disponibilidad</span>
+          <strong [style.color]="estadoStock(productoDetalle).color">{{ estadoStock(productoDetalle).texto }}</strong>
+        </div>
+      </div>
+
+      <div class="pcard-stock-bar grande"><div [style.width.%]="nivelStock(productoDetalle)" [style.background]="estadoStock(productoDetalle).color"></div></div>
+
+      <div class="detalle-botones">
+        <button *ngIf="isAdmin" type="button" class="pcard-btn" (click)="abrirModalEditar(productoDetalle); cerrarDetalle()">Editar producto</button>
+        <button type="button" class="pcard-btn oscuro" (click)="cerrarDetalle()">Cerrar</button>
+      </div>
+    </div>
   </div>
 </div>
