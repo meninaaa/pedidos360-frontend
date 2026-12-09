@@ -25,6 +25,12 @@
             style="background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);">
       + Nuevo Producto
     </button>
+
+    <button *ngIf="isCustomer" type="button" class="carrito-btn" (click)="abrirCarrito()" aria-label="Abrir carrito">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20.5 8H6"/></svg>
+      Mi carrito
+      <span class="carrito-n" *ngIf="cart.cantidadTotal > 0">{{ cart.cantidadTotal }}</span>
+    </button>
   </div>
 
   <!-- BARRA DE FILTROS SUPERIOR -->
@@ -51,6 +57,14 @@
         Tabla
       </button>
     </div>
+  </div>
+
+  <!-- CATEGORÍAS -->
+  <div class="chips" *ngIf="categoriasLista.length > 1" role="group" aria-label="Filtrar por categoría">
+    <button type="button" class="chip" [class.on]="!categoriaFiltro" (click)="categoriaFiltro && seleccionarCategoria(categoriaFiltro)">Todas</button>
+    <button type="button" class="chip" *ngFor="let c of categoriasLista" [class.on]="categoriaFiltro === c.nombre" (click)="seleccionarCategoria(c.nombre)">
+      {{ c.nombre }} <span>{{ c.cantidad }}</span>
+    </button>
   </div>
 
   <!-- TABLA PRINCIPAL DE PRODUCTOS -->
@@ -82,6 +96,11 @@
         </div>
         <div class="pcard-acciones" (click)="$event.stopPropagation()">
           <button type="button" class="pcard-btn" (click)="abrirDetalle(p)">Ver detalle</button>
+          <button *ngIf="isCustomer" type="button" class="pcard-btn comprar"
+                  [disabled]="restantes(p) === 0" (click)="agregarAlCarrito(p)"
+                  [attr.aria-label]="'Agregar ' + (p.nombre || p.name) + ' al carrito'">
+            {{ getStock(p) === 0 ? 'Agotado' : (restantes(p) === 0 ? 'En carrito' : '+ Agregar') }}
+          </button>
           <button *ngIf="isAdmin" type="button" class="pcard-link azul" (click)="abrirModalEditar(p)">Editar</button>
           <button *ngIf="isAdmin" type="button" class="pcard-link rojo" (click)="prepararEliminacion(p)">Eliminar</button>
         </div>
@@ -130,6 +149,9 @@
             
             <td style="padding: 16px 24px; border-bottom: 1px solid #f1f5f9; text-align: right;">
               <div style="display: flex; justify-content: flex-end; align-items: center; gap: 12px;">
+                <button *ngIf="isCustomer" type="button" class="pcard-btn comprar tabla" [disabled]="restantes(p) === 0" (click)="agregarAlCarrito(p)">
+                  {{ getStock(p) === 0 ? 'Agotado' : (restantes(p) === 0 ? 'En carrito' : '+ Agregar') }}
+                </button>
                 <button *ngIf="isAdmin" (click)="abrirModalEditar(p)" style="background: none; border: none; color: #2563eb; cursor: pointer; font-size: 13px; font-weight: 600;">Editar</button>
                 <button *ngIf="isAdmin" (click)="prepararEliminacion(p)" style="background: none; border: none; color: #dc2626; cursor: pointer; font-size: 13px; font-weight: 600;">Eliminar</button>
               </div>
@@ -292,10 +314,102 @@
 
       <div class="pcard-stock-bar grande"><div [style.width.%]="nivelStock(productoDetalle)" [style.background]="estadoStock(productoDetalle).color"></div></div>
 
+      <div class="compra" *ngIf="isCustomer && getStock(productoDetalle) > 0">
+        <div class="compra-fila">
+          <span class="compra-etq">Cantidad</span>
+          <div class="stepper" *ngIf="restantes(productoDetalle) > 0">
+            <button type="button" (click)="cambiarCantidadDetalle(-1)" [disabled]="cantidadDetalle <= 1" aria-label="Menos">−</button>
+            <output>{{ cantidadDetalle }}</output>
+            <button type="button" (click)="cambiarCantidadDetalle(1)" [disabled]="cantidadDetalle >= restantes(productoDetalle)" aria-label="Más">+</button>
+          </div>
+          <span class="compra-sub" *ngIf="restantes(productoDetalle) > 0">
+            {{ precioDe(productoDetalle) * cantidadDetalle | currency:'CLP':'symbol-narrow':'1.0-0' }}
+          </span>
+        </div>
+        <p class="compra-aviso" *ngIf="cart.cantidadDe(productoDetalle.id) > 0">
+          Ya tienes {{ cart.cantidadDe(productoDetalle.id) }} en el carrito.
+          <ng-container *ngIf="restantes(productoDetalle) === 0">Es todo el stock disponible.</ng-container>
+        </p>
+        <div class="compra-botones" *ngIf="restantes(productoDetalle) > 0">
+          <button type="button" class="pcard-btn" (click)="agregarDesdeDetalle(false)">Agregar al carrito</button>
+          <button type="button" class="pcard-btn azul" (click)="agregarDesdeDetalle(true)">Comprar ahora</button>
+        </div>
+        <button type="button" class="pcard-btn azul" *ngIf="restantes(productoDetalle) === 0" (click)="cerrarDetalle(); abrirCarrito()">Ver carrito</button>
+      </div>
+
       <div class="detalle-botones">
         <button *ngIf="isAdmin" type="button" class="pcard-btn" (click)="abrirModalEditar(productoDetalle); cerrarDetalle()">Editar producto</button>
         <button type="button" class="pcard-btn oscuro" (click)="cerrarDetalle()">Cerrar</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- CARRITO LATERAL (CLIENTE) -->
+<div *ngIf="isCustomer && carritoAbierto" class="drawer-overlay" (click)="cerrarCarrito()">
+  <aside class="drawer" role="dialog" aria-modal="true" aria-label="Carrito de compra" (click)="$event.stopPropagation()">
+    <header class="drawer-cab">
+      <div>
+        <h3>Mi carrito</h3>
+        <p>{{ cart.cantidadTotal }} {{ cart.cantidadTotal === 1 ? 'unidad' : 'unidades' }} en {{ cart.lineas.length }} {{ cart.lineas.length === 1 ? 'producto' : 'productos' }}</p>
+      </div>
+      <button type="button" class="detalle-cerrar estatico" (click)="cerrarCarrito()" aria-label="Cerrar carrito">&times;</button>
+    </header>
+
+    <div class="drawer-lista" *ngIf="cart.lineas.length; else carritoVacio">
+      <article class="linea" *ngFor="let l of cart.lineas">
+        <img [src]="l.imagen" [alt]="l.nombre">
+        <div class="linea-datos">
+          <strong>{{ l.nombre }}</strong>
+          <span>{{ l.precio | currency:'CLP':'symbol-narrow':'1.0-0' }} c/u</span>
+          <div class="stepper chico">
+            <button type="button" (click)="cart.cambiarCantidad(l.productId, -1)" [disabled]="l.cantidad <= 1" aria-label="Menos">−</button>
+            <output>{{ l.cantidad }}</output>
+            <button type="button" (click)="cart.cambiarCantidad(l.productId, 1)" [disabled]="l.cantidad >= l.stock" aria-label="Más">+</button>
+          </div>
+          <small *ngIf="l.cantidad >= l.stock">Máximo disponible</small>
+        </div>
+        <div class="linea-der">
+          <strong>{{ l.precio * l.cantidad | currency:'CLP':'symbol-narrow':'1.0-0' }}</strong>
+          <button type="button" class="pcard-link rojo" (click)="cart.quitar(l.productId)">Quitar</button>
+        </div>
+      </article>
+    </div>
+
+    <ng-template #carritoVacio>
+      <div class="drawer-vacio">
+        <strong>Tu carrito está vacío</strong>
+        <span>Agrega productos desde el catálogo y aquí verás el resumen de tu pedido.</span>
+        <button type="button" class="pcard-btn oscuro" (click)="cerrarCarrito()">Seguir viendo productos</button>
+      </div>
+    </ng-template>
+
+    <footer class="drawer-pie" *ngIf="cart.lineas.length">
+      <dl>
+        <div><dt>Neto</dt><dd>{{ cart.neto | currency:'CLP':'symbol-narrow':'1.0-0' }}</dd></div>
+        <div><dt>IVA (19%)</dt><dd>{{ cart.iva | currency:'CLP':'symbol-narrow':'1.0-0' }}</dd></div>
+        <div class="total"><dt>Total</dt><dd>{{ cart.total | currency:'CLP':'symbol-narrow':'1.0-0' }}</dd></div>
+      </dl>
+      <p class="drawer-error" *ngIf="errorPedido" role="alert">{{ errorPedido }}</p>
+      <button type="button" class="confirmar" [disabled]="enviandoPedido" (click)="confirmarPedido()">
+        {{ enviandoPedido ? 'Creando tu pedido…' : 'Confirmar pedido' }}
+      </button>
+      <button type="button" class="vaciar" [disabled]="enviandoPedido" (click)="cart.vaciar()">Vaciar carrito</button>
+    </footer>
+  </aside>
+</div>
+
+<!-- PEDIDO CREADO -->
+<div *ngIf="pedidoCreado" class="detalle-overlay" (click)="seguirComprando()">
+  <div class="exito" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+    <div class="exito-check" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+    </div>
+    <h3>Pedido {{ pedidoCreado.id ? '#' + pedidoCreado.id : '' }} creado</h3>
+    <p>Registramos {{ pedidoCreado.unidades }} {{ pedidoCreado.unidades === 1 ? 'unidad' : 'unidades' }} por {{ pedidoCreado.total | currency:'CLP':'symbol-narrow':'1.0-0' }}. Puedes pagarlo con Webpay y seguir su estado en Mis pedidos.</p>
+    <div class="exito-botones">
+      <button type="button" class="pcard-btn" (click)="seguirComprando()">Seguir comprando</button>
+      <button type="button" class="pcard-btn azul" (click)="irAMisPedidos()">Ir a Mis pedidos</button>
     </div>
   </div>
 </div>
