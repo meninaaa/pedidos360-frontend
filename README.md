@@ -128,7 +128,7 @@ Se usan en el catálogo (tarjetas, tabla y detalle con galería) y en pedidos (s
 export const environment = {
   production: false,
   apiUrl: 'http://localhost:8080/api/bff'
-  // apiUrl: 'https://<api-id>.execute-api.<region>.amazonaws.com/api/bff' // AWS
+  // apiUrl: 'https://3lgyldt561.execute-api.us-east-1.amazonaws.com/api/bff' // AWS
 };
 ```
 
